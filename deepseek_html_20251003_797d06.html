@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>单词连连看游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6e8efb, #a777e3);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+            margin-top: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            color: #4a4a8c;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 1.1rem;
+        }
+        
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            background: #f0f4ff;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+        
+        .info-item {
+            text-align: center;
+        }
+        
+        .info-label {
+            font-size: 0.9rem;
+            color: #666;
+        }
+        
+        .info-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #4a4a8c;
+        }
+        
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-gap: 10px;
+            margin-bottom: 25px;
+        }
+        
+        .card {
+            background: #4a4a8c;
+            color: white;
+            border-radius: 8px;
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            padding: 10px;
+            user-select: none;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .card.selected {
+            background: #ff9a3c;
+            transform: scale(0.95);
+        }
+        
+        .card.matched {
+            visibility: hidden;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 50px;
+            background: #4a4a8c;
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        button:hover {
+            background: #6e8efb;
+            transform: translateY(-3px);
+        }
+        
+        .rules {
+            background: #f0f4ff;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 30px;
+        }
+        
+        .rules h2 {
+            color: #4a4a8c;
+            margin-bottom: 15px;
+        }
+        
+        .rules ul {
+            padding-left: 20px;
+        }
+        
+        .rules li {
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+        
+        .connection-line {
+            position: absolute;
+            background: #ff9a3c;
+            z-index: 10;
+            pointer-events: none;
+        }
+        
+        .message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px 50px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            z-index: 100;
+            display: none;
+        }
+        
+        .message h2 {
+            color: #4a4a8c;
+            margin-bottom: 15px;
+        }
+        
+        .message p {
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+        }
+        
+        @media (max-width: 600px) {
+            .game-board {
+                grid-template-columns: repeat(4, 1fr);
+            }
+            
+            .card {
+                height: 70px;
+                font-size: 0.9rem;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>单词连连看</h1>
+        <p class="subtitle">连接相同的单词，挑战你的观察力和反应速度！</p>
+    </header>
+    
+    <div class="container">
+        <div class="game-info">
+            <div class="info-item">
+                <div class="info-label">已匹配</div>
+                <div class="info-value"><span id="matched-count">0</span>/8</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">用时</div>
+                <div class="info-value" id="timer">00:00</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">难度</div>
+                <div class="info-value">中等</div>
+            </div>
+        </div>
+        
+        <div class="game-board" id="game-board">
+            <!-- 游戏卡片将通过JavaScript动态生成 -->
+        </div>
+        
+        <div class="controls">
+            <button id="restart-btn">重新开始</button>
+            <button id="hint-btn">提示</button>
+        </div>
+        
+        <div class="rules">
+            <h2>游戏规则</h2>
+            <ul>
+                <li>找到并连接所有相同的单词对</li>
+                <li>两个相同单词可以用直线连接（水平或垂直方向）</li>
+                <li>连接线最多只能转折一次（形成L形或直线）</li>
+                <li>连接线不能穿过其他单词方块</li>
+                <li>点击两个相同的单词，如果它们符合连接规则，这对单词就会消失</li>
+                <li>消除所有单词对即可获胜！</li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="message" id="message">
+        <h2 id="message-title">恭喜！</h2>
+        <p id="message-text">你成功完成了游戏！</p>
+        <button id="close-message">继续游戏</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 游戏配置
+            const words = [
+                'apple', 'banana', 'cat', 'dog', 
+                'elephant', 'fish', 'grape', 'horse',
+                'apple', 'banana', 'cat', 'dog', 
+                'elephant', 'fish', 'grape', 'horse'
+            ];
+            
+            // 游戏状态
+            let gameState = {
+                selectedCards: [],
+                matchedPairs: 0,
+                startTime: null,
+                timerInterval: null,
+                isGameActive: false
+            };
+            
+            // DOM元素
+            const gameBoard = document.getElementById('game-board');
+            const matchedCount = document.getElementById('matched-count');
+            const timer = document.getElementById('timer');
+            const restartBtn = document.getElementById('restart-btn');
+            const hintBtn = document.getElementById('hint-btn');
+            const message = document.getElementById('message');
+            const messageTitle = document.getElementById('message-title');
+            const messageText = document.getElementById('message-text');
+            const closeMessage = document.getElementById('close-message');
+            
+            // 初始化游戏
+            function initGame() {
+                // 重置游戏状态
+                gameState.selectedCards = [];
+                gameState.matchedPairs = 0;
+                gameState.isGameActive = true;
+                
+                // 更新UI
+                matchedCount.textContent = '0';
+                timer.textContent = '00:00';
+                
+                // 清除游戏板
+                gameBoard.innerHTML = '';
+                
+                // 洗牌算法
+                const shuffledWords = [...words];
+                for (let i = shuffledWords.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [shuffledWords[i], shuffledWords[j]] = [shuffledWords[j], shuffledWords[i]];
+                }
+                
+                // 创建卡片
+                shuffledWords.forEach((word, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.textContent = word;
+                    card.dataset.word = word;
+                    card.dataset.index = index;
+                    
+                    card.addEventListener('click', handleCardClick);
+                    
+                    gameBoard.appendChild(card);
+                });
+                
+                // 开始计时
+                if (gameState.timerInterval) {
+                    clearInterval(gameState.timerInterval);
+                }
+                
+                gameState.startTime = new Date();
+                gameState.timerInterval = setInterval(updateTimer, 1000);
+            }
+            
+            // 处理卡片点击
+            function handleCardClick(e) {
+                if (!gameState.isGameActive) return;
+                
+                const card = e.target;
+                
+                // 如果卡片已经匹配或已经是选中的，则忽略
+                if (card.classList.contains('matched') || card.classList.contains('selected')) {
+                    return;
+                }
+                
+                // 添加到选中的卡片
+                card.classList.add('selected');
+                gameState.selectedCards.push(card);
+                
+                // 如果选中了两张卡片
+                if (gameState.selectedCards.length === 2) {
+                    const [card1, card2] = gameState.selectedCards;
+                    
+                    // 检查是否匹配
+                    if (card1.dataset.word === card2.dataset.word) {
+                        // 匹配成功
+                        setTimeout(() => {
+                            card1.classList.add('matched');
+                            card2.classList.add('matched');
+                            
+                            gameState.matchedPairs++;
+                            matchedCount.textContent = gameState.matchedPairs;
+                            
+                            // 检查游戏是否结束
+                            if (gameState.matchedPairs === words.length / 2) {
+                                endGame(true);
+                            }
+                            
+                            // 重置选中的卡片
+                            gameState.selectedCards = [];
+                        }, 500);
+                    } else {
+                        // 不匹配
+                        setTimeout(() => {
+                            card1.classList.remove('selected');
+                            card2.classList.remove('selected');
+                            gameState.selectedCards = [];
+                        }, 1000);
+                    }
+                }
+            }
+            
+            // 更新计时器
+            function updateTimer() {
+                if (!gameState.startTime) return;
+                
+                const currentTime = new Date();
+                const elapsedTime = Math.floor((currentTime - gameState.startTime) / 1000);
+                
+                const minutes = Math.floor(elapsedTime / 60).toString().padStart(2, '0');
+                const seconds = (elapsedTime % 60).toString().padStart(2, '0');
+                
+                timer.textContent = `${minutes}:${seconds}`;
+            }
+            
+            // 结束游戏
+            function endGame(isWin) {
+                gameState.isGameActive = false;
+                
+                if (gameState.timerInterval) {
+                    clearInterval(gameState.timerInterval);
+                }
+                
+                if (isWin) {
+                    messageTitle.textContent = '恭喜！';
+                    messageText.textContent = `你成功完成了游戏！用时：${timer.textContent}`;
+                } else {
+                    messageTitle.textContent = '游戏结束';
+                    messageText.textContent = '请再接再厉！';
+                }
+                
+                message.style.display = 'block';
+            }
+            
+            // 提示功能
+            function showHint() {
+                if (!gameState.isGameActive) return;
+                
+                // 找到一对未匹配的卡片
+                const cards = Array.from(document.querySelectorAll('.card:not(.matched)'));
+                const wordMap = {};
+                
+                for (const card of cards) {
+                    const word = card.dataset.word;
+                    if (!wordMap[word]) {
+                        wordMap[word] = [];
+                    }
+                    wordMap[word].push(card);
+                }
+                
+                // 找到一对可以匹配的卡片
+                for (const word in wordMap) {
+                    if (wordMap[word].length >= 2) {
+                        const [card1, card2] = wordMap[word];
+                        
+                        // 高亮显示提示
+                        card1.style.boxShadow = '0 0 0 3px #ff9a3c';
+                        card2.style.boxShadow = '0 0 0 3px #ff9a3c';
+                        
+                        setTimeout(() => {
+                            card1.style.boxShadow = '';
+                            card2.style.boxShadow = '';
+                        }, 2000);
+                        
+                        break;
+                    }
+                }
+            }
+            
+            // 事件监听
+            restartBtn.addEventListener('click', initGame);
+            hintBtn.addEventListener('click', showHint);
+            closeMessage.addEventListener('click', () => {
+                message.style.display = 'none';
+            });
+            
+            // 开始游戏
+            initGame();
+        });
+    </script>
+</body>
+</html>
